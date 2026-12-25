@@ -45,13 +45,14 @@ try {
     $prefix = Invoke-Step 'Find EasyCLIProxyAPI' { scoop prefix easycliproxyapi }
     $running = Get-Process EasyCLIProxyAPI,cli-proxy-api -ErrorAction SilentlyContinue | Where-Object Path -like "$prefix*"
     if ($running -or (Get-Process EasyCLIProxyAPI -ErrorAction SilentlyContinue)) { throw 'Quit EasyCLIProxyAPI from its tray menu, stop its core, then rerun.' }
-    Get-Process caveman-proxy -ErrorAction SilentlyContinue | Where-Object Path -eq (Join-Path $HOME '.caveman\bin\caveman-proxy.exe') | Stop-Process
+    Stop-ToolkitCaveman
 
     Invoke-Step 'Refresh Scoop buckets' { scoop update }
     $apps = @(Invoke-Step 'List Scoop apps' { (scoop list).Name })
-    $managed = @('uv', 'easycliproxyapi', 'cass') | Where-Object { $_ -in $apps }
-    if ('ast-grep' -in $apps) { $managed = @($managed) + 'ast-grep' }
-    else { Write-Host "ast-grep is not Scoop-managed: $((Get-Command ast-grep).Source)" }
+    $managed = @('uv', 'easycliproxyapi', 'cass', 'ast-grep' | Where-Object { $_ -in $apps })
+    foreach ($tool in @('uv', 'cass', 'ast-grep') | Where-Object { $_ -notin $apps }) {
+        Write-Host "$tool is not Scoop-managed: $((Get-Command $tool).Source)"
+    }
     if ($managed) { Invoke-Step 'Update Scoop apps' { scoop update @managed } }
     $outdated = @(Invoke-Step 'Check Scoop update status' { (scoop status).Name } | Where-Object { $_ -in $managed })
     if ($outdated) { throw "Scoop still reports outdated: $($outdated -join ', ')" }
@@ -65,7 +66,7 @@ try {
     Invoke-Step 'Apply toolkit config' { node (Join-Path $root 'shared/apply-config.mjs') }
     Start-Ecpa
     Start-Caveman (Install-CavemanLauncher)
-    Invoke-Step 'Check updated toolkit' { node (Join-Path $root 'shared/check.mjs') }
+    Invoke-Step 'Check updated toolkit' { node (Join-Path $root 'shared/check.mjs') --wait-for-gateway }
     $after = Get-ToolkitVersions
     $before | ForEach-Object {
         $item = $_
@@ -73,6 +74,9 @@ try {
     } | Format-Table -AutoSize -Wrap
 } catch {
     [Console]::Error.WriteLine($_.Exception.Message)
-    if ($versions) { [Console]::Error.WriteLine("Previous versions: $versions") }
+    if ($versions) {
+        [Console]::Error.WriteLine("Previous versions: $versions")
+        [Console]::Error.WriteLine('After fixing the error, rerun windows/setup.ps1 to bring the proxies back up.')
+    }
     exit 1
 }

@@ -69,7 +69,21 @@ test('malformed mcp.json is named before setup writes anything', t => {
   assert.equal(existsSync(m.path('models.yml.agent-dotfiles.bak')), false);
 });
 
+test('unsupported provider indentation is refused without hiding existing providers', t => {
+  const config = 'providers:\n    9router:\n        baseUrl: http://localhost:20128/v1\n';
+  const m = machine(t, { 'models.yml': config });
+  assert.throws(() => applyConfig(m.dirs), /models\.yml.*two spaces/);
+  assert.equal(m.read('models.yml'), config);
+  assert.equal(existsSync(m.path('RULES.md')), false);
+});
+
 test('unsupported inline provider map is refused by name', t => {
   const m = machine(t, { 'models.yml': 'providers: {}\n' });
   assert.throws(() => applyConfig(m.dirs), /models\.yml/);
+});
+
+test('non-UTF-8 user rules are refused rather than rewritten with replacement characters', t => {
+  const m = machine(t, { 'RULES.md': Buffer.from([0x2a, 0xe9]) });
+  assert.throws(() => applyConfig(m.dirs), /RULES\.md.*UTF-8/);
+  assert.deepEqual(readFileSync(m.path('RULES.md')), Buffer.from([0x2a, 0xe9]));
 });

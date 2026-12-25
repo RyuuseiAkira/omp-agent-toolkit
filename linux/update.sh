@@ -46,7 +46,7 @@ omp plugin marketplace update ponytail
 omp plugin upgrade ponytail@ponytail
 node "$root/shared/apply-config.mjs"
 start_services
-node "$root/shared/check.mjs"
+node "$root/shared/check.mjs" --wait-for-gateway
 after=$(get_versions)
-awk -F '\t' 'NR == FNR { before[$1] = $2; next } { printf "%-18s %s → %s\n", $1, before[$1], $2 }' "$versions" <<< "$after"
+awk -F '\t' 'NR == FNR { before[$1] = $2; next } { printf "%-18s %s → %s\n", $1, before[$1], $2 }' "$versions" - <<< "$after"
 printf '\nIn your NixOS flake, update the Nix-managed tools:\n  nix flake update agent-dotfiles agent-dotfiles/omp agent-dotfiles/qmd nixpkgs\n  nh os switch\n'

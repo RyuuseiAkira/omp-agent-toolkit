@@ -15,7 +15,9 @@ try {
     $buckets = @(Invoke-Step 'List Scoop buckets' { (scoop bucket list).Name })
     if ('extras' -notin $buckets) { Invoke-Step 'Add Scoop extras' { scoop bucket add extras } }
     if ('dicklesworthstone' -notin $buckets) { Invoke-Step 'Add CASS Scoop bucket' { scoop bucket add dicklesworthstone https://github.com/Dicklesworthstone/scoop-bucket } }
-    $apps = @(Invoke-Step 'List Scoop packages' { (scoop list).Name })
+    $apps = @((scoop list).Name)
+    # `scoop list` returns 1 on a fresh install with no managed apps.
+    if ($LASTEXITCODE -ne 0 -and !($LASTEXITCODE -eq 1 -and !$apps)) { throw "List Scoop apps: exit $LASTEXITCODE" }
     foreach ($app in @('uv', 'ast-grep', 'extras/easycliproxyapi', 'dicklesworthstone/cass')) {
         $name = ($app -split '/')[-1]
         if ($name -notin $apps -and ($name -eq 'easycliproxyapi' -or -not (Get-Command $name -ErrorAction SilentlyContinue))) {
@@ -50,12 +52,14 @@ try {
         Invoke-Step 'Enable OMP ast-grep' { omp config set astGrep.enabled true }
     }
     Invoke-Step 'Exclude Antigravity from CASS' { cass sources agents exclude antigravity --keep-indexed-data }
-    Invoke-Step 'Apply toolkit config' { node (Join-Path $shared 'apply-config.mjs') }
+    $changed = @(Invoke-Step 'Apply toolkit config' { node (Join-Path $shared 'apply-config.mjs') })
+    $changed | Write-Output
+    if ($changed | Where-Object { (Split-Path $_ -Leaf) -eq 'caveman.yaml' }) { Stop-ToolkitCaveman }
     Start-Caveman (Install-CavemanLauncher)
     Start-Ecpa
     $ompDir = if ($env:PI_CODING_AGENT_DIR) { $env:PI_CODING_AGENT_DIR } else { Join-Path $HOME '.omp/agent' }
     if (-not (Test-Path (Join-Path $ompDir 'ecpa.key'))) {
-        Write-Host 'In EasyCLIProxyAPI, start the proxy, sign in to your providers, and copy the client key. Leave LAN access off. Do not use its Oh My Pi setup.'
+        Write-Host 'In EasyCLIProxyAPI, sign in and start the proxy. Under API Keys, replace the default with a generated sk- client key, then copy it. Leave LAN access off. Do not use its Oh My Pi setup.'
         if (-not $NonInteractive -and -not [Console]::IsInputRedirected) {
             do {
                 $key = Read-Host -MaskInput 'Client key (blank to finish later)'
@@ -66,7 +70,7 @@ try {
             } until ($saved)
         }
     }
-    node (Join-Path $shared 'check.mjs')
+    node (Join-Path $shared 'check.mjs') --wait-for-gateway
     exit $LASTEXITCODE
 } catch {
     [Console]::Error.WriteLine($_.Exception.Message)

@@ -3,7 +3,9 @@
 fetch_release() (
   set -euo pipefail
   local repo=$1 pattern=$2 dest=$3 asset url digest work actual
-  asset=$(curl -fsSL --retry 2 "https://api.github.com/repos/$repo/releases/latest" |
+  local -a api_headers=()
+  if [[ -n ${GH_TOKEN:-} ]]; then api_headers=(-H "Authorization: Bearer $GH_TOKEN"); fi
+  asset=$(curl -fsSL --retry 2 "${api_headers[@]}" "https://api.github.com/repos/$repo/releases/latest" |
     jq -er --arg pattern "$pattern" '.assets | map(select(.name | test($pattern))) | if length == 1 then .[0] | [.browser_download_url, .digest] | @tsv else error("expected one matching asset") end') || return 1
   IFS=$'\t' read -r url digest <<< "$asset"
   if [[ ! $digest =~ ^sha256:[a-f0-9]{64}$ || $url != https://github.com/* ]]; then
@@ -91,7 +93,7 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
   start_services
   omp_dir=${PI_CODING_AGENT_DIR:-$HOME/.omp/agent}
   if [[ ! -f $omp_dir/ecpa.key ]]; then
-    printf 'Open http://127.0.0.1:9317, sign in to the providers, and copy the client key. Leave LAN access off.\n'
+    printf 'Open http://127.0.0.1:9317 and sign in. Under API Keys, replace the default with a generated sk- client key, then copy it. Leave LAN access off.\n'
     if [[ -t 0 ]]; then
       while read -rsp 'Client key (blank to finish later): ' key; do
         printf '\n'
@@ -101,5 +103,5 @@ if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
       unset key
     fi
   fi
-  node "$shared/check.mjs"
+  node "$shared/check.mjs" --wait-for-gateway
 fi

@@ -33,6 +33,11 @@ function Start-Ecpa {
     Start-Process (Join-Path $prefix 'EasyCLIProxyAPI.exe')
 }
 
+function Stop-ToolkitCaveman {
+    Get-Process caveman-proxy -ErrorAction SilentlyContinue |
+        Where-Object Path -eq (Join-Path $HOME '.caveman\bin\caveman-proxy.exe') | Stop-Process -PassThru | Wait-Process -Timeout 5
+}
+
 function Start-Caveman {
     param([string]$Launcher)
     $listeners = @(Get-NetTCPConnection -State Listen -LocalPort 8788 -ErrorAction SilentlyContinue)
@@ -51,7 +56,12 @@ function Install-CavemanLauncher {
     $target = Join-Path ([Environment]::GetFolderPath('Startup')) 'agent-dotfiles-caveman.vbs'
     $source = Join-Path $PSScriptRoot 'caveman.vbs'
     if ((Test-Path -LiteralPath $target) -and (Get-FileHash $source).Hash -ne (Get-FileHash $target).Hash) {
-        if (-not (Test-Path -LiteralPath "$target.agent-dotfiles.bak")) { Copy-Item -LiteralPath $target -Destination "$target.agent-dotfiles.bak" }
+        $state = Join-Path $HOME '.agent-dotfiles'
+        $backup = Join-Path $state 'agent-dotfiles-caveman.vbs.agent-dotfiles.bak'
+        if (-not (Test-Path -LiteralPath $backup)) {
+            New-Item -ItemType Directory -Path $state -Force | Out-Null
+            Copy-Item -LiteralPath $target -Destination $backup
+        }
     }
     if (-not (Test-Path -LiteralPath $target) -or (Get-FileHash $source).Hash -ne (Get-FileHash $target).Hash) {
         Copy-Item -LiteralPath $source -Destination $target

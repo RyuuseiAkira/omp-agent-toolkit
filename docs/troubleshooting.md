@@ -13,7 +13,7 @@ From the clone run `node shared/check.mjs`. A healthy setup prints six `OK` line
 
 `caveman stats` shows savings when the proxy has processed eligible requests. A short reply may not compress anything. Run `node tests/live/chain.mjs gpt-6.2-sol` and `node tests/live/chain.mjs claude-opus-5-6` after sign-in to test streamed compression and pass-through. These calls use provider quota.
 
-To bypass Caveman temporarily, change `ecpa.baseUrl` in the active `models.yml` provider block to `http://127.0.0.1:8317/v1`. OMP still uses the same key, but Caveman compression stops. A setup rerun restores the managed URL. For a new GPT model, add its real provider context size under `modelOverrides` if discovery doesn't return it.
+To bypass Caveman temporarily, change `ecpa.baseUrl` in the active `models.yml` provider block to `http://127.0.0.1:8317/v1`. OMP still uses the same key, but Caveman compression stops. A setup rerun restores the managed URL. For a new GPT model, add its real provider context size under `modelOverrides` in the clone's `shared/omp/models.yml`, then rerun setup. Don't add it only to the active `models.yml`; setup replaces the managed `ecpa` block.
 
 ## Switch from 9router
 

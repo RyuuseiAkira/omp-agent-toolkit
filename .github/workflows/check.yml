@@ -23,6 +23,8 @@ jobs:
           path: flake.lock
           if-no-files-found: error
       - name: Install and smoke-test the Linux binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           nix shell nixpkgs#nodejs nixpkgs#uv nixpkgs#jq --command bash -euo pipefail -c '
             bash linux/setup.sh --tools-only

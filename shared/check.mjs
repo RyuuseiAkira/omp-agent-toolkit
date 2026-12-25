@@ -1,5 +1,6 @@
 import { accessSync, constants, readFileSync, statSync } from 'node:fs';
 import { delimiter, join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { applyConfig, defaultDirs } from './apply-config.mjs';
 import { cleanKey } from './save-key.mjs';
@@ -19,8 +20,8 @@ function onPath(command) {
   }));
 }
 
-async function models(url, key) {
-  const response = await fetch(url, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(4000), redirect: 'error' });
+async function models(url, key, timeout = 4000) {
+  const response = await fetch(url, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(timeout), redirect: 'error' });
   if (!response.ok) {
     await response.body?.cancel();
     return { status: response.status, count: 0 };
@@ -29,20 +30,28 @@ async function models(url, key) {
   return { status: response.status, count: Array.isArray(payload?.data) ? payload.data.length : 0 };
 }
 
-export async function runChecks({ ecpaUrl = 'http://127.0.0.1:8317', cavemanUrl = 'http://127.0.0.1:8788', dirs = defaultDirs(), which = onPath } = {}) {
+export async function runChecks({ ecpaUrl = 'http://127.0.0.1:8317', cavemanUrl = 'http://127.0.0.1:8788', dirs = defaultDirs(), which = onPath, gatewayStartupMs = 0 } = {}) {
   const missing = tools.filter(tool => !which(tool));
   const out = [];
   const add = (name, ok, fix) => out.push({ name, ok, fix: ok ? '' : fix });
   add('tools', missing.length === 0, `Missing on PATH: ${missing.join(', ')}. Run the setup script and reopen your terminal.`);
   let key;
   try { key = cleanKey(readFileSync(join(dirs.ompDir, 'ecpa.key'), 'utf8')); } catch { /* reported by the key check */ }
-  add('key', Boolean(key), 'Run setup and save the EasyCLIProxyAPI client key in ecpa.key.');
+  add('key', Boolean(key), 'Move an invalid ecpa.key aside, then run setup and save the EasyCLIProxyAPI client key.');
   let gateway;
   if (key) {
-    try { gateway = await models(`${ecpaUrl}/v1/models`, key); } catch { /* reported by the gateway check */ }
+    const deadline = performance.now() + gatewayStartupMs;
+    do {
+      const budget = gatewayStartupMs ? Math.max(1, Math.min(4000, Math.ceil(deadline - performance.now()))) : 4000;
+      try { gateway = await models(`${ecpaUrl}/v1/models`, key, budget); } catch { gateway = undefined; }
+      if (gateway && ![502, 503, 504].includes(gateway.status)) break;
+      const remaining = deadline - performance.now();
+      if (remaining <= 0) break;
+      await delay(Math.min(250, remaining));
+    } while (performance.now() < deadline);
   }
   add('gateway', gateway?.status === 200 && gateway.count > 0, !key ? 'Fix the key check first.'
-    : [401, 403].includes(gateway?.status) ? 'EasyCLIProxyAPI rejected ecpa.key. Save the client key again.'
+    : [401, 403].includes(gateway?.status) ? 'EasyCLIProxyAPI rejected ecpa.key. Move it aside and rerun setup to save the current client key.'
     : `Start EasyCLIProxyAPI on 8317 and sign in to at least one provider${gateway ? ` (HTTP ${gateway.status}, ${gateway.count} models)` : ''}.`);
   let live = false;
   try {
@@ -65,7 +74,7 @@ export async function runChecks({ ecpaUrl = 'http://127.0.0.1:8317', cavemanUrl 
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const checks = await runChecks();
+  const checks = await runChecks({ gatewayStartupMs: process.argv.includes('--wait-for-gateway') ? 20000 : 0 });
   for (const { name, ok, fix } of checks) console.log(ok ? `OK    ${name}` : `FAIL  ${name}: ${fix}`);
   if (checks.some(check => !check.ok)) process.exitCode = 1;
 }

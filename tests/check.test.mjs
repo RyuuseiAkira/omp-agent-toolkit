@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { applyConfig } from '../shared/apply-config.mjs';
 import { runChecks } from '../shared/check.mjs';
 
-async function fixture(t, { gateway = 200, caveman = 200, key = true, chainCount = 1 } = {}) {
+async function fixture(t, { gateway = 200, caveman = 200, key = true, chainCount = 1, gatewayStartupMs = 0 } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'agent-check-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const dirs = { ompDir: join(root, 'omp'), cavemanDir: join(root, 'cave'), ponytailDir: join(root, 'pony') };
@@ -23,7 +23,7 @@ async function fixture(t, { gateway = 200, caveman = 200, key = true, chainCount
   const direct = await start((req, res) => {
     assert.equal(req.url, '/v1/models');
     assert.equal(req.headers.authorization, 'Bearer sk-test');
-    res.writeHead(gateway).end('{"data":[{"id":"m"}]}');
+    res.writeHead(typeof gateway === 'function' ? gateway() : gateway).end('{"data":[{"id":"m"}]}');
   });
   const proxy = await start((req, res) => {
     if (req.url === '/health/live') return res.end('ok');
@@ -33,7 +33,7 @@ async function fixture(t, { gateway = 200, caveman = 200, key = true, chainCount
   });
   if (!gateway) await new Promise(resolve => direct.server.close(resolve));
   if (!caveman) await new Promise(resolve => proxy.server.close(resolve));
-  return Object.fromEntries((await runChecks({ ecpaUrl: direct.url, cavemanUrl: proxy.url, dirs, which: () => true })).map(entry => [entry.name, entry]));
+  return Object.fromEntries((await runChecks({ ecpaUrl: direct.url, cavemanUrl: proxy.url, dirs, which: () => true, gatewayStartupMs })).map(entry => [entry.name, entry]));
 }
 
 test('healthy gateway and proxy checks accept real HTTP responses', async t => {
@@ -52,6 +52,13 @@ test('down gateway names EasyCLIProxyAPI', async t => {
   const checks = await fixture(t, { gateway: 0 });
   assert.equal(checks.gateway.ok, false);
   assert.match(checks.gateway.fix, /EasyCLIProxyAPI/);
+});
+
+test('update waits for a gateway returning a transient startup failure', async t => {
+  let attempts = 0;
+  const checks = await fixture(t, { gateway: () => ++attempts === 1 ? 503 : 200, gatewayStartupMs: 2000 });
+  assert.equal(checks.gateway.ok, true, checks.gateway.fix);
+  assert.equal(checks.chain.ok, true, checks.chain.fix);
 });
 
 test('HTTP 401 points to the saved key rather than restart advice', async t => {

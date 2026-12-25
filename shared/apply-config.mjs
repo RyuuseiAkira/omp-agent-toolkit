@@ -1,3 +1,4 @@
+import { isUtf8 } from 'node:buffer';
 import { randomUUID } from 'node:crypto';
 import { constants, copyFileSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -6,8 +7,11 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 
 function read(path) {
-  try { return readFileSync(path, 'utf8'); }
-  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  try {
+    const bytes = readFileSync(path);
+    if (!isUtf8(bytes)) throw new Error('expected UTF-8; convert the file before setup');
+    return bytes.toString('utf8');
+  } catch (error) { if (error.code !== 'ENOENT') throw error; }
 }
 
 const template = path => readFileSync(new URL(path, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -49,6 +53,8 @@ function models(old, ompDir) {
   if (root < 0) throw new Error('expected a top-level providers: block');
   let end = root + 1;
   while (end < lines.length && !/^[^\s#]/.test(lines[end])) end++;
+  const first = lines.slice(root + 1, end).find(line => !/^\s*(?:#|$)/.test(line));
+  if (first !== undefined && !/^ {2}\S/.test(first)) throw new Error('expected provider keys indented by two spaces');
   const start = lines.findIndex((line, i) => i > root && i < end && /^  (?:ecpa|"ecpa"|'ecpa')\s*:/.test(line));
   let next = start + 1;
   if (start >= 0) {

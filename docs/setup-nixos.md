@@ -35,6 +35,6 @@ The flake includes a GitHub Actions build. A full sign-in and service test on a 
 
    The script verifies the EasyCLIProxyAPI and CASS release archives, starts both user services, and prompts for the client key. Press Enter to finish sign-in later.
 4. Run `journalctl --user -u ecpa-web -n 80` and find the initial Web UI password. Do not share the log. Open `http://127.0.0.1:9317`, log in, sign in to your provider accounts, and start the model proxy on `127.0.0.1:8317`. Keep LAN access off. The Web UI password and the `sk-` client key are different.
-5. Run `bash linux/setup.sh` again and paste the **client key** at the hidden prompt. All six checks should show `OK`. In a fresh Paseo chat choose `ecpa/gpt-6.2-sol` explicitly.
+5. In **API Keys**, replace any public default key with a generated `sk-` key and save it. Run `bash linux/setup.sh` again and paste this **client key** at the hidden prompt. All six checks should show `OK`. In a fresh Paseo chat choose `ecpa/gpt-6.2-sol` explicitly.
 
 For a remote NixOS machine use `ssh -L 9317:127.0.0.1:9317 user@host`; open the same local URL. Do not bind either service to all interfaces.

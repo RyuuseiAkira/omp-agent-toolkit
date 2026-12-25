@@ -4,7 +4,7 @@ Open a terminal in your Git project root. Use a short lowercase name for its QMD
 
 | Tool | Set up and check | Refresh | Leave files out | Remove |
 | --- | --- | --- | --- | --- |
-| CodeGraph | `codegraph init --local-only -y`, then `codegraph status`. Expect a file and symbol count. | The MCP server watches files while OMP is active. Run `codegraph index` for a full rebuild. | `.gitignore` or `exclude` in `.codegraph/codegraph.json`. | `codegraph uninit`. This deletes the local index. |
+| CodeGraph | `codegraph init --local-only -y`, then `codegraph status`. Expect a file and symbol count. | The MCP server watches files while OMP is active. Run `codegraph index` for a full rebuild. | `.gitignore` or `exclude` in the project root's `codegraph.json`. | `codegraph uninit`. This deletes the local index. |
 | QMD | Add the folder and a context, then run `qmd update`. `qmd collection list` should show its document count. `qmd search` works immediately; run `qmd embed` for semantic search. | `qmd update`, then `qmd embed -c my-project`. | Narrow `--mask` to `docs/**/*.md`, or add `ignore:` under the collection in `~/.config/qmd/index.yml`. | `qmd collection remove my-project`. Sources stay intact. |
 | Semble | `semble search "start a new agent session" . --top-k 5`. The first search builds an index; expect file paths and line numbers. | Search again; Semble refreshes changed files. | `.sembleignore`. | `semble clear index` clears its indexes; see `semble clear --help` for narrower options. |
 | ast-grep | `ast-grep run --lang typescript --pattern 'console.log($A)' .`. Expect matching code locations if present. No index. | Search again. | `.gitignore`; also restrict the path argument. | No per-project state to remove. |

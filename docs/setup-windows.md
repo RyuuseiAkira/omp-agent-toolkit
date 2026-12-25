@@ -16,7 +16,7 @@ Use a normal PowerShell 7 terminal. You need Windows x86-64 and at least 8 GB fr
    Setup launches Caveman and EasyCLIProxyAPI. It can report `FAIL key`, `FAIL gateway`, and `FAIL chain` until you sign in. It does not change OMP's default model.
 
 5. In EasyCLIProxyAPI, start the proxy and sign in to your Codex and Claude accounts. Enable start with Windows. Leave LAN access off; the proxy should listen on `127.0.0.1:8317`. **Do not use one-click setup for Oh My Pi**; it skips Caveman.
-6. Copy the **client API key** (starts with `sk-`), not the management password. Run `pwsh -NoProfile -File windows/setup.ps1` again and paste it into the masked prompt. All six checks should say `OK`. Never paste the key into a chat.
+6. In EasyCLIProxyAPI's **API Keys** settings, replace the public default key with a generated `sk-` key and save it. Copy this **client API key**, not the management password. Run `pwsh -NoProfile -File windows/setup.ps1` again and paste it into the masked prompt. All six checks should say `OK`. Never paste the key into a chat.
 7. Restart the Paseo daemon or app so new sessions get the updated `PATH`. In a new chat pick `ecpa/gpt-6.2-sol` explicitly. Keep 9router running until you have [verified the new model path](troubleshooting.md#switch-from-9router).
 
 ## Optional: put QMD's cache on another drive
