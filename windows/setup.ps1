@@ -40,7 +40,15 @@ try {
         if ($marketplaces -notmatch '\bponytail\b') { Invoke-Step 'Add Ponytail marketplace' { omp plugin marketplace add DietrichGebert/ponytail } }
         Invoke-Step 'Install Ponytail Lite' { omp plugin install ponytail@ponytail }
     }
-    Invoke-Step 'Enable OMP ast-grep' { omp config set astGrep.enabled true }
+    $astGrep = Invoke-Step 'Read OMP ast-grep setting' { omp config get astGrep.enabled --json | ConvertFrom-Json }
+    if (-not $astGrep.value) {
+        $ompDir = Invoke-Step 'Locate OMP config' { omp config path }
+        $config = Join-Path $ompDir 'config.yml'
+        if ((Test-Path -LiteralPath $config) -and -not (Test-Path -LiteralPath "$config.agent-dotfiles.bak")) {
+            Copy-Item -LiteralPath $config -Destination "$config.agent-dotfiles.bak"
+        }
+        Invoke-Step 'Enable OMP ast-grep' { omp config set astGrep.enabled true }
+    }
     Invoke-Step 'Exclude Antigravity from CASS' { cass sources agents exclude antigravity --keep-indexed-data }
     Invoke-Step 'Apply toolkit config' { node (Join-Path $shared 'apply-config.mjs') }
     Start-Caveman (Install-CavemanLauncher)
