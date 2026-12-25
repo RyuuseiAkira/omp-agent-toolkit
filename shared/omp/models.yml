@@ -1,0 +1,14 @@
+providers:
+  ecpa:
+    baseUrl: http://127.0.0.1:8788/compat/ecpa/v1
+    apiKey: "!cat ~/.omp/agent/ecpa.key"
+    api: openai-responses
+    discovery:
+      type: openai-models-list
+      injectV1: false
+    # EasyCLIProxyAPI does not report context sizes, and OMP would guess 1050000 for both.
+    modelOverrides:
+      gpt-6.2-sol:
+        contextWindow: 500000
+      gpt-6.3-astra:
+        contextWindow: 272000

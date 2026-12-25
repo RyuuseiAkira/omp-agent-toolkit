@@ -1,0 +1,8 @@
+label: agent-dotfiles
+mode: compress
+savings_profile: standard
+listen: 127.0.0.1:8788
+compat:
+  ecpa:
+    base_url: http://127.0.0.1:8317
+    api_key_env: ECPA_API_KEY   # OMP sends its own key

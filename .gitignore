@@ -1,0 +1,5 @@
+*.key
+*.bak
+.codegraph/
+.superpowers/
+result
