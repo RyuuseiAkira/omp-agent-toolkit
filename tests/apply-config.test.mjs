@@ -20,6 +20,7 @@ const old = 'providers:\r\n  9router:\r\n    baseUrl: http://localhost:20128/v1\
 test('setup converges without rewriting formatted MCP settings', t => {
   const m = machine(t);
   applyConfig(m.dirs);
+  assert.ok(existsSync(m.path('extensions/caveman-retrieve.ts')));
   const mcp = JSON.stringify(JSON.parse(m.read('mcp.json')));
   m.write('mcp.json', mcp);
   assert.deepEqual(applyConfig(m.dirs), []);
