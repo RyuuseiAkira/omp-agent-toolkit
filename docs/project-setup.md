@@ -25,6 +25,16 @@ qmd search 'setup' -c my-project -n 3
 
 CodeGraph prints index counts. QMD lists indexed Markdown paths if `setup` appears. If the collection already exists, skip `collection add`. In Locket, the full-project mask also found generated Markdown in `sandbox/`; use a narrower mask or an `ignore:` rule if you don't want those results. If you need semantic QMD search and have enough disk headroom, run `qmd embed -c my-project`, then `qmd query 'how do I set this up?' -c my-project`. First use downloads models; CPU-only embedding and reranking can be slow. Lexical search needs neither.
 
+### QMD on CPU-only machines
+
+Start with `qmd search 'plugins' -c paseo`. The default `qmd query` spent about 150 seconds on query expansion alone on the Windows setup machine. If you already have embeddings, a structured query skips expansion, and `--no-rerank` skips the reranking model:
+
+```powershell
+qmd query "lex: plugins`nvec: how do plugins work" --no-rerank -c paseo -n 3
+```
+
+On Bash, use `$'lex: plugins\nvec: how do plugins work'` for the query argument. To build embeddings in bounded runs, use `qmd embed -c my-project --max-docs-per-batch 8 --timeout 20`. A timed run can save partial progress; `qmd status` shows how many documents still need embeddings. Monitor free space on `C:` even if the index is on `D:`.
+
 ## Which tool?
 
 | Question | Tool |
