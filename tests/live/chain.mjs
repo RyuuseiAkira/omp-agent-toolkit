@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { defaultDirs } from '../../shared/apply-config.mjs';
@@ -10,7 +11,9 @@ const key = cleanKey(readFileSync(join(defaultDirs().ompDir, 'ecpa.key'), 'utf8'
 const recovery = 'mcp__caveman__caveman_retrieve';
 const bash = { type: 'function', name: 'bash', description: 'Run a shell command', parameters: { type: 'object', properties: { command: { type: 'string' } }, required: ['command'], additionalProperties: false }, strict: false };
 const retrieve = { type: 'function', name: recovery, description: 'Recover original tool output', parameters: { type: 'object', properties: { recovery_handle: { type: 'string' } }, required: ['recovery_handle'], additionalProperties: false }, strict: false };
-const output = Array.from({ length: 3000 }, (_, i) => i === 1500 ? 'ERROR disk full' : `INFO worker ${i} heartbeat ok`).join('\n');
+// ponytail: Fresh content per run; Caveman replays cached rewrites without fresh-compression headers.
+const run = randomUUID();
+const output = Array.from({ length: 3000 }, (_, i) => i === 1500 ? `ERROR disk full (run ${run})` : `INFO worker ${i} heartbeat ok`).join('\n');
 
 for (const enabled of [true, false]) {
   const response = await fetch('http://127.0.0.1:8788/compat/ecpa/v1/responses', {
