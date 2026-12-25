@@ -7,6 +7,8 @@ Let open chats finish first. The updater restarts both model proxies. Use a norm
 
 The script prints the path of a `~/.agent-dotfiles/versions-*.txt` file before updating. It fast-forwards the checkout, updates the tools, reapplies managed settings, and prints both versions. Reopen Paseo and test a fresh `ecpa/…` chat. If the script exits early, it names the failed command and the versions file. Use the platform guide to start the services again after fixing the failure.
 
+On Windows, the updater leaves npm packages alone when they already match the registry's latest version. If a CodeGraph upgrade is needed and its executable is in use, close Codex Desktop or other apps running CodeGraph's MCP server, then rerun. The updater does not stop those apps for you.
+
 ## Roll back
 
 1. Read the saved versions file. For tools installed with npm, run `npm install -g @tobilu/qmd@VERSION` (for example), with the previous version. On NixOS use `--prefix "$HOME/.local"` for the Caveman CLI. Then run `caveman setup --install` if you changed Caveman. For Semble use `uv tool install --force 'semble==VERSION'`. Check each with its `--version` command.

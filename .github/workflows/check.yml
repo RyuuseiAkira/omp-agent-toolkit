@@ -15,6 +15,9 @@ jobs:
             shellcheck -x linux/*.sh tests/fetch-release.sh
             bash tests/fetch-release.sh
           '
+      - name: Check PowerShell npm update selection
+        shell: pwsh
+        run: ./tests/windows-npm-update.ps1
       - name: Build Home Manager configuration
         run: nix flake check
       - uses: actions/upload-artifact@v4

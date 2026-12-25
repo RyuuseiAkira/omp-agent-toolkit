@@ -1,3 +1,25 @@
+function Get-ToolkitNpmUpdates {
+    param([string]$NpmRoot)
+    foreach ($package in @('@colbymchenry/codegraph', '@tobilu/qmd', '@caveman-ai/cli')) {
+        $manifest = Join-Path $NpmRoot "$package/package.json"
+        $installed = if (Test-Path -LiteralPath $manifest -PathType Leaf) {
+            (Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json).version
+        }
+        $latest = Invoke-Step "Look up $package@latest" { npm view "$package@latest" version --json | ConvertFrom-Json }
+        if (-not $latest) { throw "No npm version found for $package@latest." }
+        if ($installed -ne $latest) { "$package@$latest" }
+    }
+}
+
+function Assert-ToolkitCodeGraphIdle {
+    param([string]$NpmRoot)
+    $directory = (Join-Path $NpmRoot '@colbymchenry/codegraph') + [System.IO.Path]::DirectorySeparatorChar
+    $running = Get-Process -Name node -ErrorAction SilentlyContinue | Where-Object {
+        $_.Path -and $_.Path.StartsWith($directory, [StringComparison]::OrdinalIgnoreCase)
+    }
+    if ($running) { throw 'CodeGraph is in use. Close apps using its MCP server (including Codex Desktop or other OMP sessions), then rerun.' }
+}
+
 function Invoke-Step {
     param([string]$Name, [scriptblock]$Command)
     $global:LASTEXITCODE = 0

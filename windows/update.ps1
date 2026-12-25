@@ -37,6 +37,12 @@ try {
     Write-Host "Previous versions: $versions"
     Invoke-Step 'Fast-forward dotfiles' { git -C $root pull --ff-only }
 
+    $npmRoot = Invoke-Step 'Locate global npm packages' { npm root --global }
+    $updates = @(Get-ToolkitNpmUpdates $npmRoot)
+    if ($updates -like '@colbymchenry/codegraph@*') { Assert-ToolkitCodeGraphIdle $npmRoot }
+    if ($updates) { Invoke-Step 'Update npm tools' { npm install --global @updates } }
+    else { Write-Host 'npm tools are already up to date.' }
+
     $app = Get-Process EasyCLIProxyAPI -ErrorAction SilentlyContinue
     if ($app) {
         $app | ForEach-Object { [void]$_.CloseMainWindow() }
@@ -56,7 +62,6 @@ try {
     if ($managed) { Invoke-Step 'Update Scoop apps' { scoop update @managed } }
     $outdated = @(Invoke-Step 'Check Scoop update status' { (scoop status).Name } | Where-Object { $_ -in $managed })
     if ($outdated) { throw "Scoop still reports outdated: $($outdated -join ', ')" }
-    Invoke-Step 'Update npm tools' { npm install -g @colbymchenry/codegraph@latest @tobilu/qmd@latest @caveman-ai/cli@latest }
     Invoke-Step 'Update Caveman binaries' { caveman setup --install }
     Invoke-Step 'Update Semble' { uv tool upgrade semble }
     Invoke-Step 'Update OMP' { omp update }
